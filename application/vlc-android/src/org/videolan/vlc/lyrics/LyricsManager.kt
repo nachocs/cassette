@@ -99,19 +99,67 @@ object LyricsManager {
     }
 
     /** Actualiza la línea actual; devuelve true si ha cambiado. */
+    /** Máximo de caracteres que caben en la línea de subtítulo de Android Auto. */
+    private const val CAR_CHUNK_CHARS = 26
+    @Volatile private var currentChunk = 0
+
+    /**
+     * Actualiza la línea actual y, para Android Auto, el trozo del verso que toca.
+     * Devuelve true si ha cambiado la línea o el trozo (hay que volver a publicar los metadatos).
+     */
     fun onTime(timeMs: Long): Boolean {
         val lyrics = (_state.value as? State.Loaded)?.lyrics ?: return false
-        val line = lyrics.lineAt(timeMs + _offset.value)
-        if (line == _currentLine.value) return false
+        val t = timeMs + _offset.value
+        val line = lyrics.lineAt(t)
+        var chunk = 0
+        lyrics.lines.getOrNull(line)?.let { l ->
+            val parts = splitForCar(l.text).size
+            if (parts > 1) {
+                // El verso dura hasta el siguiente (entre 1,5 y 10 s); se reparte a partes iguales
+                val next = lyrics.lines.getOrNull(line + 1)?.time ?: (l.time + 5000)
+                val duration = (next - l.time).coerceIn(1500, 10_000)
+                chunk = (((t - l.time).coerceAtLeast(0) * parts) / duration).toInt().coerceIn(0, parts - 1)
+            }
+        }
+        if (line == _currentLine.value && chunk == currentChunk) return false
+        currentChunk = chunk
         _currentLine.value = line
         return true
     }
 
-    /** Texto de la línea que suena, o null. */
+    /** Verso entero que suena, o null. */
     fun currentLineText(): String? {
         val lyrics = (_state.value as? State.Loaded)?.lyrics ?: return null
         if (!lyrics.synced) return null
         return lyrics.lines.getOrNull(_currentLine.value)?.text?.takeIf { it.isNotBlank() }
+    }
+
+    /** Trozo del verso que suena, corto para que quepa en el subtítulo de Android Auto. */
+    fun currentCarText(): String? {
+        val text = currentLineText() ?: return null
+        val parts = splitForCar(text)
+        return parts.getOrNull(currentChunk) ?: parts.last()
+    }
+
+    /** Parte un verso por palabras en trozos de como mucho [CAR_CHUNK_CHARS] caracteres. */
+    internal fun splitForCar(text: String): List<String> {
+        if (text.length <= CAR_CHUNK_CHARS) return listOf(text)
+        val parts = ArrayList<String>()
+        val current = StringBuilder()
+        for (word in text.split(' ').filter { it.isNotEmpty() }) {
+            if (current.isNotEmpty() && current.length + 1 + word.length > CAR_CHUNK_CHARS) {
+                parts.add(current.toString())
+                current.clear()
+            }
+            if (current.isNotEmpty()) current.append(' ')
+            current.append(word)
+        }
+        if (current.isNotEmpty()) parts.add(current.toString())
+        // Un último trozo de una o dos palabras queda raro solo: se junta con el anterior si cabe algo
+        if (parts.size > 1 && parts.last().length < 8 && parts[parts.size - 2].length + 1 + parts.last().length <= CAR_CHUNK_CHARS + 2) {
+            parts[parts.size - 2] = parts[parts.size - 2] + " " + parts.removeAt(parts.size - 1)
+        }
+        return parts.mapIndexed { i, p -> if (i < parts.size - 1) "$p…" else p }
     }
 
     fun adjustOffset(context: Context, deltaMs: Long) {
@@ -130,7 +178,7 @@ object LyricsManager {
 
     private fun find(context: Context, media: MediaWrapper, retryOnline: Boolean): Lyrics? {
         fromSidecar(media)?.let { return it }
-        val title = media.title?.trim().orEmpty()
+        val title = titleForSearch(media.title?.trim().orEmpty())
         val artist = (media.artistName ?: media.albumArtistName)?.trim().orEmpty()
         val album = media.albumName?.trim().orEmpty()
         val durationSec = media.length / 1000
@@ -220,6 +268,21 @@ object LyricsManager {
             }
         }
         return null
+    }
+
+    /**
+     * Si no hay etiqueta de título, VLC usa el nombre del fichero («01 - Friend Or Foe.mp3»):
+     * se quitan la extensión y el número de pista. Solo en ese caso, para no tocar títulos
+     * que empiezan de verdad por un número («99 Luftballons»).
+     */
+    internal fun titleForSearch(raw: String): String {
+        val ext = Regex("""\.(mp3|flac|m4a|mp4|aac|ogg|oga|opus|wav|wma|ape|alac|aiff?)$""", RegexOption.IGNORE_CASE)
+        if (!ext.containsMatchIn(raw)) return raw
+        return raw.replace(ext, "")
+                .replace(Regex("""^\s*(\d{1,2}[-.]?)?\d{1,3}\s*[-._)]+\s*"""), "")
+                .replace('_', ' ')
+                .trim()
+                .ifEmpty { raw }
     }
 
     private fun cleanTitle(title: String) = title

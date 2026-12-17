@@ -1229,7 +1229,7 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
                 }
                 // Set Display Subtitle Font Size
                 // Cassette: el verso que suena va en el subtítulo
-                val lyricLine = if (settings.getBoolean(LyricsManager.KEY_ANDROID_AUTO, true)) LyricsManager.currentLineText()?.let { "♪ $it" } else null
+                val lyricLine = if (settings.getBoolean(LyricsManager.KEY_ANDROID_AUTO, true)) LyricsManager.currentCarText()?.let { "♪ $it" } else null
                 val displaySubtitle = arrayOf(displayMsg, lyricLine, carSubtitle).firstNotNullAsSpannable()?.also {
                     val subTitleScaleFactor = settings.getInt(KEY_ANDROID_AUTO_SUBTITLE_SCALE_VAL, 100) / 100f
                     it.setSpan(RelativeSizeSpan(subTitleScaleFactor), 0, it.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
