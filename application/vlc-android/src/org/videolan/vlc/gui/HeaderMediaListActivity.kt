@@ -462,6 +462,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
                         addAll(CTX_COPY, CTX_RENAME)
                     if (media.type == MediaWrapper.TYPE_AUDIO) {
                         add(CTX_GO_TO_ARTIST)
+                        add(ContextOption.CTX_EDIT_TAGS)
                         if (BuildConfig.DEBUG) Log.d("CtxPrep", "Artist id is: ${media.artistId}, album artist is: ${media.albumArtistId}")
                         if (media.artistId != media.albumArtistId) add(CTX_GO_TO_ALBUM_ARTIST)
                     }
@@ -575,6 +576,7 @@ open class HeaderMediaListActivity : AudioPlayerContainerActivity(), IEventsHand
         val media = audioBrowserAdapter.getItem(position) as MediaWrapper? ?: return
         when (option) {
             CTX_INFORMATION -> showInfoDialog(media)
+            ContextOption.CTX_EDIT_TAGS -> org.videolan.vlc.tags.TagEditorDialog.open(this, media)
             CTX_DELETE -> lifecycleScope.launch { removeItem(position, media) }
             CTX_APPEND -> MediaUtils.appendMedia(this, media.tracks)
             CTX_PLAY_NEXT -> MediaUtils.insertNext(this, media.tracks)

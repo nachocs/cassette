@@ -119,6 +119,10 @@ class PreferencesAudio : BasePreferenceFragment(), SharedPreferences.OnSharedPre
                 (requireActivity() as PreferencesActivity).detectHeadset((preference as TwoStatePreference).isChecked)
                 return true
             }
+            "cassette_review_library" -> {
+                org.videolan.vlc.tags.LibraryReviewDialog().show(parentFragmentManager, "cassette_review")
+                return true
+            }
             "soundfont" -> {
                 val filePickerIntent = Intent(requireContext(), FilePickerActivity::class.java)
                 filePickerIntent.putExtra(KEY_PICKER_TYPE, PickerType.SOUNDFONT.ordinal)

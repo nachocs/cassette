@@ -154,6 +154,8 @@ task generateSources(type: Jar) {
 }
 
 dependencies {
+    // Cassette: lectura y escritura de etiquetas (MP3, FLAC, M4A, OGG...)
+    implementation "net.jthink:jaudiotagger:3.0.1"
     if (findProject(":libvlcjni:libvlc")) devApi project(':libvlcjni:libvlc')
     if (findProject(":libvlcjni:libvlc")) devApi project(':medialibrary')
     debugApi "org.videolan.android:libvlc-all:$rootProject.ext.libvlcVersion"

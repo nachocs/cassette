@@ -62,7 +62,8 @@ enum class ContextOption : Flag {
     CTX_GO_TO_ALBUM,
     CTX_GO_TO_ARTIST,
     CTX_GO_TO_ALBUM_ARTIST,
-    CTX_QUICK_PLAY;
+    CTX_QUICK_PLAY,
+    CTX_EDIT_TAGS;
 
     override fun toLong() = 1L shl this.ordinal
 
@@ -79,7 +80,7 @@ enum class ContextOption : Flag {
 
         fun createCtxTrackFlags() = createBaseFlags().apply {
             addAll(CTX_DELETE, CTX_GO_TO_FOLDER, CTX_INFORMATION, CTX_GO_TO_ALBUM, CTX_GO_TO_ARTIST, CTX_PLAY_ALL, CTX_PLAY_NEXT)
-            addAll(CTX_SET_RINGTONE, CTX_SHARE)
+            addAll(CTX_SET_RINGTONE, CTX_SHARE, CTX_EDIT_TAGS)
         }
 
         fun createCtxAudioFlags() = createBaseFlags().apply {

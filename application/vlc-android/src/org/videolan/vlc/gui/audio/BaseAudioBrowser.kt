@@ -468,6 +468,7 @@ abstract class BaseAudioBrowser<T : MedialibraryViewModel> : MediaBrowserFragmen
             MediaLibraryItem.TYPE_ALBUM -> {
                 createCtxPlaylistAlbumFlags().apply {
                     remove(CTX_RENAME)
+                    add(ContextOption.CTX_EDIT_TAGS)
                     if (item.tracksCount > 2) add(CTX_PLAY_SHUFFLE)
                     if ((item as? Album)?.isFavorite == true) add(CTX_FAV_REMOVE) else add(CTX_FAV_ADD)
                 }
@@ -527,6 +528,7 @@ abstract class BaseAudioBrowser<T : MedialibraryViewModel> : MediaBrowserFragmen
                 }
             }
             CTX_INFORMATION -> showInfoDialog(media)
+            ContextOption.CTX_EDIT_TAGS -> org.videolan.vlc.tags.TagEditorDialog.open(requireActivity(), media)
             CTX_GO_TO_ALBUM -> lifecycleScope.launch(Dispatchers.IO) {
                 val i = Intent(activity, HeaderMediaListActivity::class.java)
                 i.putExtra(AudioBrowserFragment.TAG_ITEM, (media as MediaWrapper).album)

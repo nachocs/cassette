@@ -6,6 +6,12 @@
                                       android:title="@string/audio_prefs_category">
 
     <!-- Cassette -->
+    <Preference
+            app:singleLineTitle="false"
+            android:key="cassette_review_library"
+            android:summary="@string/cassette_review_library_summary"
+            android:title="@string/cassette_review_library" />
+
     <CheckBoxPreference
             app:singleLineTitle="false"
             android:defaultValue="true"

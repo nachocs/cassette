@@ -447,6 +447,7 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
                     playlistAdapter.stopAfter = pos
                 }
                 CTX_INFORMATION -> showInfoDialog(playlistAdapter.getItem(position))
+                ContextOption.CTX_EDIT_TAGS -> org.videolan.vlc.tags.TagEditorDialog.open(requireActivity(), playlistAdapter.getItem(position))
                 CTX_GO_TO_FOLDER -> showParentFolder(playlistAdapter.getItem(position))
                 CTX_GO_TO_ALBUM -> {
                     val i = Intent(requireActivity(), HeaderMediaListActivity::class.java)
@@ -482,7 +483,7 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
         val activity = activity
         if (activity === null || position >= playlistAdapter.itemCount) return
         val flags = FlagSet(ContextOption::class.java).apply {
-            addAll(CTX_GO_TO_FOLDER, CTX_INFORMATION, CTX_REMOVE_FROM_PLAYLIST, CTX_STOP_AFTER_THIS)
+            addAll(CTX_GO_TO_FOLDER, CTX_INFORMATION, CTX_REMOVE_FROM_PLAYLIST, CTX_STOP_AFTER_THIS, ContextOption.CTX_EDIT_TAGS)
             if (item?.uri?.scheme != "content") addAll(CTX_ADD_TO_PLAYLIST, CTX_SET_RINGTONE, CTX_SHARE)
             if (item?.album != null) add(CTX_GO_TO_ALBUM)
             if (item?.artist != null) add(CTX_GO_TO_ARTIST)
