@@ -478,6 +478,7 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
         launch {
             determinePrevAndNextIndices()
             saveMediaList()
+            executeUpdate()
             service.onMediaListChanged()
         }
     }

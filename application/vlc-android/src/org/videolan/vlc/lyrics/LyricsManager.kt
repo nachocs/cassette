@@ -66,18 +66,20 @@ object LyricsManager {
 
     /** Llamar cuando cambia la canción. No hace nada si es la misma. */
     fun onMedia(context: Context, media: MediaWrapper?, scope: CoroutineScope, force: Boolean = false) {
-        val key = media?.uri?.toString()
+        // La clave incluye título y artista: al abrir un fichero suelto las etiquetas llegan
+        // un poco después, y entonces hay que volver a buscar
+        val key = media?.let { "${it.uri}|${it.title}|${it.artistName}" }
         if (!force && key == currentKey) return
         job?.cancel()
         currentKey = key
         currentMedia = media
         _currentLine.value = -1
-        if (media == null || key == null || media.type != MediaWrapper.TYPE_AUDIO) {
+        if (media == null || key == null || media.type == MediaWrapper.TYPE_VIDEO) {
             _state.value = State.None
             return
         }
         val settings = Settings.getInstance(context)
-        _offset.value = settings.getLong(KEY_OFFSET_PREFIX + hash(key), 0L)
+        _offset.value = settings.getLong(KEY_OFFSET_PREFIX + hash(media.uri.toString()), 0L)
         _state.value = State.Loading
         val appContext = context.applicationContext
         job = scope.launch {
@@ -113,13 +115,13 @@ object LyricsManager {
     }
 
     fun adjustOffset(context: Context, deltaMs: Long) {
-        val key = currentKey ?: return
+        val key = currentMedia?.uri?.toString() ?: return
         _offset.value += deltaMs
         Settings.getInstance(context).putSingle(KEY_OFFSET_PREFIX + hash(key), _offset.value)
     }
 
     fun resetOffset(context: Context) {
-        val key = currentKey ?: return
+        val key = currentMedia?.uri?.toString() ?: return
         _offset.value = 0L
         Settings.getInstance(context).edit().remove(KEY_OFFSET_PREFIX + hash(key)).apply()
     }
@@ -140,7 +142,15 @@ object LyricsManager {
         if (!retryOnline && notFound.exists() && System.currentTimeMillis() - notFound.lastModified() < NOT_FOUND_RETRY_MS) return null
         if (!Settings.getInstance(context).getBoolean(KEY_ONLINE, true)) return null
         if (title.isEmpty() || artist.isEmpty()) return null
-        val found = fromLrclib(title, artist, album, durationSec)
+        Log.i(TAG, "Buscando en LRCLIB: «$title» de $artist ($album, ${durationSec}s)")
+        val found = try {
+            fromLrclib(title, artist, album, durationSec)
+        } catch (e: java.io.IOException) {
+            // Sin red o LRCLIB caído: no se marca como «no encontrada», se reintenta en la próxima
+            Log.w(TAG, "LRCLIB no responde: ${e.message}")
+            return null
+        }
+        Log.i(TAG, if (found == null) "Sin letra" else "Letra: ${found.source}, ${found.lines.size} líneas, sincronizada=${found.synced}")
         if (found != null) {
             cached.writeText(found.toLrc())
             notFound.delete()
@@ -162,38 +172,51 @@ object LyricsManager {
     }
 
     private fun fromLrclib(title: String, artist: String, album: String, durationSec: Long): Lyrics? {
+        val candidates = ArrayList<JSONObject>()
         // 1) Búsqueda exacta (necesita álbum y duración)
         if (album.isNotEmpty() && durationSec > 0) {
             val url = "https://lrclib.net/api/get?track_name=${enc(title)}&artist_name=${enc(artist)}" +
                     "&album_name=${enc(album)}&duration=$durationSec"
-            httpGet(url)?.let { body -> pick(listOf(JSONObject(body)), durationSec)?.let { return it } }
+            httpGet(url)?.let { candidates.add(JSONObject(it)) }
+            pickSynced(candidates, durationSec)?.let { return it }
         }
-        // 2) Búsqueda por título y artista; luego con el título limpio («(Remastered 2011)», etc.)
+        // 2) Por título y artista; luego con el título limpio («(Remastered 2011)», etc.)
         for (t in listOf(title, cleanTitle(title)).distinct()) {
             val url = "https://lrclib.net/api/search?track_name=${enc(t)}&artist_name=${enc(artist)}"
             val body = httpGet(url) ?: continue
             val arr = JSONArray(body)
-            val items = (0 until arr.length()).map { arr.getJSONObject(it) }
-            pick(items, durationSec)?.let { return it }
+            for (i in 0 until arr.length()) candidates.add(arr.getJSONObject(i))
+            pickSynced(candidates, durationSec)?.let { return it }
+        }
+        // 3) Si ninguna sincronizada encaja, la letra sin sincronizar (mejor que una mal sincronizada)
+        return pickPlain(candidates, durationSec)
+    }
+
+    private fun durationOk(o: JSONObject, durationSec: Long): Boolean {
+        if (durationSec <= 0) return true
+        val d = o.optDouble("duration", -1.0)
+        return d < 0 || abs(d - durationSec) <= 3
+    }
+
+    private fun JSONObject.text(key: String) = if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
+    /** Letra sincronizada de una versión con la misma duración (±3 s). */
+    private fun pickSynced(items: List<JSONObject>, durationSec: Long): Lyrics? {
+        for (o in items) {
+            if (o.optBoolean("instrumental", false) || !durationOk(o, durationSec)) continue
+            val synced = o.text("syncedLyrics") ?: continue
+            Lyrics.parse(synced, "LRCLIB")?.takeIf { it.synced }?.let { return it }
         }
         return null
     }
 
-    /** Prefiere letra sincronizada de la misma duración; si no, letra sin sincronizar. */
-    private fun pick(items: List<JSONObject>, durationSec: Long): Lyrics? {
-        fun durationOk(o: JSONObject): Boolean {
-            if (durationSec <= 0) return true
-            val d = o.optDouble("duration", -1.0)
-            return d < 0 || abs(d - durationSec) <= 3
-        }
-        val good = items.filter { !it.optBoolean("instrumental", false) && durationOk(it) }
-        good.firstOrNull { it.optString("syncedLyrics").isNotBlank() && !it.isNull("syncedLyrics") }?.let {
-            Lyrics.parse(it.getString("syncedLyrics"), "LRCLIB")?.let { l -> return l }
-        }
-        // Sin duración que encaje, mejor la letra sin sincronizar que una mal sincronizada
-        (good + items).firstOrNull { it.optString("plainLyrics").isNotBlank() && !it.isNull("plainLyrics") }?.let {
-            Lyrics.parse(it.getString("plainLyrics"), "LRCLIB (sin sincronizar)")?.let { l ->
-                return l.copy(lines = l.lines.map { line -> line.copy(time = -1) }, synced = false)
+    private fun pickPlain(items: List<JSONObject>, durationSec: Long): Lyrics? {
+        val ordered = items.filter { durationOk(it, durationSec) } + items
+        for (o in ordered) {
+            if (o.optBoolean("instrumental", false)) continue
+            val plain = o.text("plainLyrics") ?: continue
+            Lyrics.parse(plain, "LRCLIB (sin sincronizar)")?.let { l ->
+                return l.copy(lines = l.lines.map { it.copy(time = -1) }, synced = false)
             }
         }
         return null
@@ -205,6 +228,8 @@ object LyricsManager {
             .trim()
             .ifEmpty { title }
 
+    /** null si LRCLIB contesta que no la tiene (404); lanza IOException si no hay red o falla el servidor. */
+    @Throws(java.io.IOException::class)
     private fun httpGet(url: String): String? {
         val conn = URL(url).openConnection() as HttpURLConnection
         return try {
@@ -212,10 +237,11 @@ object LyricsManager {
             conn.readTimeout = 8000
             conn.setRequestProperty("User-Agent", USER_AGENT)
             conn.setRequestProperty("Accept", "application/json")
-            if (conn.responseCode != 200) null else conn.inputStream.bufferedReader().use { it.readText() }
-        } catch (e: Exception) {
-            Log.w(TAG, "LRCLIB no responde: ${e.message}")
-            null
+            when (val code = conn.responseCode) {
+                200 -> conn.inputStream.bufferedReader().use { it.readText() }
+                in 400..499 -> null
+                else -> throw java.io.IOException("HTTP $code")
+            }
         } finally {
             conn.disconnect()
         }

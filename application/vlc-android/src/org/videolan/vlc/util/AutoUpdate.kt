@@ -64,7 +64,8 @@ object AutoUpdate {
      */
     suspend fun checkUpdate(context: Application, skipChecks:Boolean = false, listener: (String, Date) -> Unit) = withContext(Dispatchers.IO) {
         //limit to debug builds (nightlies are included)
-        if (!BuildConfig.DEBUG && !skipChecks) return@withContext
+        // Cassette: nunca buscar ni instalar versiones nightly de VLC (machacarían esta app)
+        return@withContext
 
         //check if last update is older than 6 hours
 

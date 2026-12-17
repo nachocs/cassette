@@ -167,6 +167,7 @@ class LyricsDialog : DialogFragment() {
         status.visibility = if (loaded == null) View.VISIBLE else View.GONE
         status.text = when (state) {
             is LyricsManager.State.Loading -> getString(R.string.cassette_lyrics_loading)
+            is LyricsManager.State.None -> getString(R.string.cassette_lyrics_nothing_playing)
             else -> getString(R.string.cassette_lyrics_not_found)
         }
         scroll.visibility = if (loaded != null) View.VISIBLE else View.GONE

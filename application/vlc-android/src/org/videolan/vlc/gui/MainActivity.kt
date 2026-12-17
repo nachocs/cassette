@@ -131,7 +131,8 @@ class MainActivity : ContentActivity(),
         }
 
         lifecycleScope.launch {
-            if (!BuildConfig.DEBUG) return@launch
+            // Cassette: sin el aviso de actualizaciones nightly de VLC
+            @Suppress("ConstantConditionIf") if (true) return@launch
             AutoUpdate.clean(this@MainActivity.application)
             if (!settings.getBoolean(KEY_SHOW_UPDATE, true)) return@launch
             if (!settings.contains(KEY_SHOW_UPDATE)) {

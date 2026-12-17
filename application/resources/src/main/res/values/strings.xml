@@ -1451,6 +1451,7 @@
     <string name="cassette_lyrics">Lyrics</string>
     <string name="cassette_lyrics_loading">Looking for lyrics…</string>
     <string name="cassette_lyrics_not_found">No lyrics found for this song</string>
+    <string name="cassette_lyrics_nothing_playing">Nothing is playing</string>
     <string name="cassette_lyrics_retry">Search again</string>
     <string name="cassette_lyrics_unsynced">Lyrics without timing</string>
     <string name="cassette_lyrics_offset">Sync: %1$s s</string>

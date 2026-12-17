@@ -759,6 +759,7 @@
     <string name="cassette_lyrics">Letra</string>
     <string name="cassette_lyrics_loading">Buscando la letra…</string>
     <string name="cassette_lyrics_not_found">No hay letra para esta canción</string>
+    <string name="cassette_lyrics_nothing_playing">No suena nada</string>
     <string name="cassette_lyrics_retry">Buscar otra vez</string>
     <string name="cassette_lyrics_unsynced">Letra sin sincronizar</string>
     <string name="cassette_lyrics_offset">Sincronía: %1$s s</string>
