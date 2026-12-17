@@ -755,4 +755,15 @@
     <string name="discovery_failed">Error al detectar: %s</string>
     <string name="lock_use_sensor_title">Bloquear con sensor</string>
     <string name="lock_use_sensor_summary">Cuando la orientación está bloqueada, usa el sensor para permitir la orientación inversa</string>
-    </resources>
+        <!-- Cassette -->
+    <string name="cassette_lyrics">Letra</string>
+    <string name="cassette_lyrics_loading">Buscando la letra…</string>
+    <string name="cassette_lyrics_not_found">No hay letra para esta canción</string>
+    <string name="cassette_lyrics_retry">Buscar otra vez</string>
+    <string name="cassette_lyrics_unsynced">Letra sin sincronizar</string>
+    <string name="cassette_lyrics_offset">Sincronía: %1$s s</string>
+    <string name="cassette_lyrics_online">Buscar letras en internet (LRCLIB)</string>
+    <string name="cassette_lyrics_online_summary">Si no hay un fichero .lrc junto a la canción</string>
+    <string name="cassette_lyrics_auto">Letra en Android Auto</string>
+    <string name="cassette_lyrics_auto_summary">El verso que suena sustituye al subtítulo</string>
+</resources>

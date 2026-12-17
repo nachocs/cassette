@@ -1447,4 +1447,15 @@
     <string name="feedback_email_warning_try_anyway">Try anyway</string>
     <string name="forum_url" translatable="false">https://forum.videolan.org/viewforum.php?f=35</string>
     <string name="doc_url" translatable="false">https://docs.videolan.me/vlc-user/android/</string>
+    <!-- Cassette -->
+    <string name="cassette_lyrics">Lyrics</string>
+    <string name="cassette_lyrics_loading">Looking for lyrics…</string>
+    <string name="cassette_lyrics_not_found">No lyrics found for this song</string>
+    <string name="cassette_lyrics_retry">Search again</string>
+    <string name="cassette_lyrics_unsynced">Lyrics without timing</string>
+    <string name="cassette_lyrics_offset">Sync: %1$s s</string>
+    <string name="cassette_lyrics_online">Search lyrics online (LRCLIB)</string>
+    <string name="cassette_lyrics_online_summary">If there is no .lrc file next to the song</string>
+    <string name="cassette_lyrics_auto">Show lyrics in Android Auto</string>
+    <string name="cassette_lyrics_auto_summary">The line being sung replaces the subtitle</string>
 </resources>

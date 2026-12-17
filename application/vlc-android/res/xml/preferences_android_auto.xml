@@ -6,6 +6,19 @@
     android:title="@string/android_auto">
 
     <PreferenceCategory android:title="@string/interface_prefs_screen">
+        <!-- Cassette -->
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="cassette_lyrics_android_auto"
+            android:summary="@string/cassette_lyrics_auto_summary"
+            android:title="@string/cassette_lyrics_auto" />
+
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="cassette_lyrics_online"
+            android:summary="@string/cassette_lyrics_online_summary"
+            android:title="@string/cassette_lyrics_online" />
+
         <SeekBarPreference
             android:defaultValue="100"
             android:iconSpaceReserved="false"

@@ -5,6 +5,14 @@
                                       android:key="audio_category"
                                       android:title="@string/audio_prefs_category">
 
+    <!-- Cassette -->
+    <CheckBoxPreference
+            app:singleLineTitle="false"
+            android:defaultValue="true"
+            android:key="cassette_lyrics_online"
+            android:summary="@string/cassette_lyrics_online_summary"
+            android:title="@string/cassette_lyrics_online" />
+
     <CheckBoxPreference
             app:singleLineTitle="false"
             android:defaultValue="true"

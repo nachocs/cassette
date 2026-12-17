@@ -76,6 +76,7 @@ import androidx.media.MediaBrowserServiceCompat
 import androidx.media.session.MediaButtonReceiver
 import androidx.media.utils.MediaConstants
 import kotlinx.coroutines.CoroutineScope
+import org.videolan.vlc.lyrics.LyricsManager
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -743,6 +744,7 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
         settings = Settings.getInstance(this)
         playlistManager = PlaylistManager(this)
         Util.checkCpuCompatibility(this)
+        startLyricsTicker()
 
         medialibrary = Medialibrary.getInstance()
         artworkMap = HashMap<String, Uri>()
@@ -1160,6 +1162,20 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
         cbActor.trySend(UpdateMeta)
     }
 
+    /**
+     * Cassette: sigue la letra de la canción. Busca la letra al cambiar de pista y, en Android
+     * Auto, vuelve a publicar los metadatos en cada verso para que salga en el subtítulo.
+     */
+    private fun startLyricsTicker() = lifecycleScope.launch {
+        while (isActive) {
+            delay(250)
+            val media = if (playlistManager.hasCurrentMedia()) playlistManager.getCurrentMedia() else null
+            LyricsManager.onMedia(this@PlaybackService, media, lifecycleScope)
+            if (media != null && LyricsManager.onTime(getTime()) && isCarMode() && settings.getBoolean(LyricsManager.KEY_ANDROID_AUTO, true))
+                updateMetadata()
+        }
+    }
+
     private suspend fun updateMetadataInternal() {
         val media = playlistManager.getCurrentMedia() ?: return
         if (!this::mediaSession.isInitialized) initMediaSession()
@@ -1212,7 +1228,9 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
                     it.setSpan(RelativeSizeSpan(titleScaleFactor), 0, it.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 // Set Display Subtitle Font Size
-                val displaySubtitle = arrayOf(displayMsg, carSubtitle).firstNotNullAsSpannable()?.also {
+                // Cassette: el verso que suena va en el subtítulo
+                val lyricLine = if (settings.getBoolean(LyricsManager.KEY_ANDROID_AUTO, true)) LyricsManager.currentLineText()?.let { "♪ $it" } else null
+                val displaySubtitle = arrayOf(displayMsg, lyricLine, carSubtitle).firstNotNullAsSpannable()?.also {
                     val subTitleScaleFactor = settings.getInt(KEY_ANDROID_AUTO_SUBTITLE_SCALE_VAL, 100) / 100f
                     it.setSpan(RelativeSizeSpan(subTitleScaleFactor), 0, it.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                     // Add italics for subtitle messages

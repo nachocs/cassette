@@ -80,6 +80,7 @@ private const val ID_AUDIO_CONTROL_SETTING = 20L
 private const val ID_SAFE_MODE_LOCK = 21L
 private const val ID_SAFE_MODE_UNLOCK = 22L
 private const val ID_SHARE = 23L
+private const val ID_LYRICS = 1000L // Cassette
 @SuppressLint("ShowToast")
 class PlayerOptionsDelegate(val activity: FragmentActivity, val service: PlaybackService, private val showABReapeat:Boolean = true)  {
 
@@ -118,6 +119,7 @@ class PlayerOptionsDelegate(val activity: FragmentActivity, val service: Playbac
             if (service.canShuffle()) options.add(PlayerOption(ID_SHUFFLE, R.drawable.ic_player_shuffle, res.getString(R.string.shuffle_title)))
             options.add(PlayerOption(ID_VIDEO_STATS, R.drawable.ic_video_stats, res.getString(R.string.video_information)))
         } else {
+            options.add(0, PlayerOption(ID_LYRICS, R.drawable.ic_lyrics, res.getString(R.string.cassette_lyrics)))
             if (service.videoTracksCount > 0) options.add(PlayerOption(ID_PLAY_AS_VIDEO, R.drawable.ic_playasaudio_off, res.getString(R.string.play_as_video)))
         }
         val chaptersCount = service.getChapters(-1)?.size ?: 0
@@ -204,6 +206,10 @@ class PlayerOptionsDelegate(val activity: FragmentActivity, val service: Playbac
         when (option.id) {
             ID_SLEEP -> {
                 showFragment(ID_SLEEP)
+            }
+            ID_LYRICS -> {
+                hide()
+                org.videolan.vlc.lyrics.LyricsDialog().show(activity.supportFragmentManager, "cassette_lyrics")
             }
             ID_PLAY_AS_AUDIO -> (activity as VideoPlayerActivity).switchToAudioMode(true)
             ID_PLAY_AS_VIDEO -> {
