@@ -1,6 +1,6 @@
 # Cassette
 
-**Cassette** es mi versión personal de [VLC for Android](https://code.videolan.org/videolan/vlc-android) 3.7.2, pensada sobre todo para oír mi música en el coche con Android Auto. La he hecho junto a [Claude](https://claude.com/claude-code) (Anthropic), que escribió casi todo el código mientras yo probaba en mi móvil y en el coche. **No es un producto de VideoLAN** ni pretende sustituir a VLC: es un experimento que comparto por si a alguien le sirve.
+**Cassette** es mi versión personal de [VLC for Android](https://code.videolan.org/videolan/vlc-android) 3.7.2, pensada sobre todo para oír mi música en el coche con Android Auto. **No es un producto de VideoLAN** ni pretende sustituir a VLC: es un experimento que comparto por si a alguien le sirve.
 
 *English below.*
 
