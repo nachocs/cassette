@@ -319,10 +319,11 @@ class MediaSessionBrowser {
                 else -> {
                     val id = ContentUris.parseId(parentIdUri)
                     when (parentIdUri.retrieveParent().toString()) {
-                        ID_ALBUM -> list = ml.getAlbum(id).tracks
+                        // Cassette: pistas en el orden del disco y discografía por año
+                        ID_ALBUM -> list = ml.getAlbum(id).getTracks(Medialibrary.TrackId, false, true, false)
                         ID_ARTIST -> {
                             val artist = ml.getArtist(id)
-                            list = artist.albums
+                            list = artist.getAlbums(Medialibrary.SORT_RELEASEDATE, false, true, false)
                             if (list != null && list.size > 1) {
                                 val hasArtwork = list.any { !it.artworkMrl.isNullOrEmpty() && isPathValid(it.artworkMrl) }
                                 val shuffleMode = isShuffling && artist.tracksCount > 2

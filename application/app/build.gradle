@@ -93,7 +93,6 @@ android {
             matchingFallbacks = ['release']
         }
         debug {
-            applicationIdSuffix ".debug"
             jniDebuggable true
         }
         dev {

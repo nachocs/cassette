@@ -330,11 +330,15 @@ internal class MediaSessionCallback(private val playbackService: PlaybackService
                         val id = ContentUris.parseId(mediaIdUri)
                         when (mediaIdUri.retrieveParent().toString()) {
                             MediaSessionBrowser.ID_ALBUM -> {
-                                val tracks = context.getFromMl { getAlbum(id)?.tracks }
+                                val tracks = context.getFromMl { getAlbum(id)?.getTracks(Medialibrary.TrackId, false, true, false) }
                                 if (isActive) tracks?.let { loadMedia(it.toList(), position) }
                             }
                             MediaSessionBrowser.ID_ARTIST -> {
-                                val tracks = context.getFromMl { getArtist(id)?.tracks }
+                                // Cassette: discografía en orden cronológico, cada disco en su orden
+                                val tracks = context.getFromMl {
+                                    getArtist(id)?.getAlbums(Medialibrary.SORT_RELEASEDATE, false, true, false)
+                                            ?.flatMap { it.getTracks(Medialibrary.TrackId, false, true, false).toList() }
+                                }
                                 if (isActive) tracks?.let { loadMedia(it.toList(), allowRandom = true) }
                             }
                             MediaSessionBrowser.ID_GENRE -> {

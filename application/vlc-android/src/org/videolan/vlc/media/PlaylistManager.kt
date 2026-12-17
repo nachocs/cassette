@@ -124,6 +124,7 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
         fun hasMedia() = mediaList.size() != 0
         val repeating = MutableStateFlow(PlaybackStateCompat.REPEAT_MODE_NONE)
         val shuffling = MutableStateFlow(false)
+        const val KEY_CASSETTE_ORIGINAL_ORDER = "cassette_shuffle_original_order"
         var playingAsAudio = false
     }
 
@@ -156,6 +157,10 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
     private var parsed = false
     var savedTime = 0L
     private var random = SecureRandom()
+    // Cassette: con el aleatorio activo la cola se baraja de verdad (se ve barajada en la lista y en
+    // Android Auto) y se reproduce en orden; originalOrder guarda el orden previo para restaurarlo.
+    private var queueShuffled = false
+    private var originalOrder: List<String> = emptyList()
     private var newMedia = false
     @Volatile
     private var expanding = false
@@ -242,7 +247,7 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
     }
 
     @MainThread
-    suspend fun load(list: List<MediaWrapper>, position: Int, mlUpdate: Boolean = false, avoidErasingStop:Boolean = false) {
+    suspend fun load(list: List<MediaWrapper>, position: Int, mlUpdate: Boolean = false, avoidErasingStop:Boolean = false, restoring: Boolean = false) {
         saveMediaList()
         savePosition()
         mediaList.removeEventListener(this@PlaylistManager)
@@ -264,6 +269,19 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
             return
         }
         currentIndex = if (isValidPosition(position)) position else 0
+        queueShuffled = false
+        originalOrder = emptyList()
+        if (restoring) {
+            // La cola guardada ya estaba barajada: recuperamos el orden original guardado
+            if (shuffling) {
+                queueShuffled = true
+                originalOrder = settings.getString(KEY_CASSETTE_ORIGINAL_ORDER, null)
+                        ?.split(" ")?.filter { it.isNotEmpty() } ?: emptyList()
+            }
+        } else if (shuffling && mediaList.size() > 2) {
+            shuffleQueue(currentIndex)
+            currentIndex = 0
+        }
 
         // Add handler after loading the list
         mediaList.addEventListener(this@PlaylistManager)
@@ -338,7 +356,7 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
                 playList[position].addFlags(MediaWrapper.MEDIA_PAUSED)
             }
             if (audio && position < playList.size) playList[position].addFlags(MediaWrapper.MEDIA_FORCE_AUDIO)
-            load(playList, position, mlUpdate = true, avoidErasingStop = true)
+            load(playList, position, mlUpdate = true, avoidErasingStop = true, restoring = true)
             loadingLastPlaylist = false
             if (!audio) {
                 val rate = settings.getFloat(VIDEO_SPEED, player.getRate())
@@ -448,8 +466,50 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
     fun shuffle() {
         if (shuffling) previous.clear()
         shuffling = !shuffling
+        if (shuffling && mediaList.size() > 2 && currentIndex >= 0) {
+            shuffleQueue(currentIndex)
+            currentIndex = 0
+        } else if (!shuffling && queueShuffled) {
+            val index = unshuffleQueue()
+            if (index >= 0) currentIndex = index
+        }
+        previous.clear()
         savePosition()
-        launch { determinePrevAndNextIndices() }
+        launch {
+            determinePrevAndNextIndices()
+            saveMediaList()
+            service.onMediaListChanged()
+        }
+    }
+
+    /** Cassette: baraja la cola dejando primero la pista [keep]. */
+    private fun shuffleQueue(keep: Int) {
+        val list = mediaList.copy
+        if (list.size < 2) return
+        originalOrder = list.map { it.uri.toString() }
+        val first = list.getOrNull(keep)
+        val rest = list.filterIndexed { i, _ -> i != keep }.shuffled(random)
+        mediaList.replaceWith(if (first != null) listOf(first) + rest else rest)
+        queueShuffled = true
+        settings.putSingle(KEY_CASSETTE_ORIGINAL_ORDER, originalOrder.joinToString(" "))
+    }
+
+    /** Cassette: devuelve la cola a su orden original; las pistas añadidas después van al final. */
+    private fun unshuffleQueue(): Int {
+        val list = mediaList.copy
+        val current = getCurrentMedia()
+        val pending = HashMap<String, ArrayDeque<MediaWrapper>>()
+        list.forEach { pending.getOrPut(it.uri.toString()) { ArrayDeque() }.addLast(it) }
+        val result = ArrayList<MediaWrapper>(list.size)
+        originalOrder.forEach { uri -> pending[uri]?.removeFirstOrNull()?.let { result.add(it) } }
+        val used = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<MediaWrapper, Boolean>())
+        used.addAll(result)
+        list.forEach { if (!used.contains(it)) result.add(it) }
+        mediaList.replaceWith(result)
+        queueShuffled = false
+        originalOrder = emptyList()
+        settings.putSingle(KEY_CASSETTE_ORIGINAL_ORDER, "")
+        return result.indexOfFirst { it === current }
     }
 
     /**
@@ -895,7 +955,7 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
             val size = mediaList.size()
             shuffling = shuffling and (size > 2)
 
-            if (shuffling) {
+            if (shuffling && !queueShuffled) {
                 if (!previous.isEmpty()) {
                     prevIndex = previous.peek()
                     while (!isValidPosition(prevIndex)) {
@@ -940,7 +1000,7 @@ class PlaylistManager(val service: PlaybackService) : MediaWrapperList.EventList
             copy.size == 0 || index < 0 -> {
                 0
             }
-            shuffling -> {
+            shuffling && !queueShuffled -> {
                 copy.asSequence()
                         .filterIndexed { prevIndex, _ -> previous.contains(prevIndex) }
                         .map { it.length }

@@ -18,7 +18,8 @@ android {
     buildToolsVersion = '36.0.0'
 }
 
-include ':libvlcjni:libvlc', ':medialibrary'
+// Cassette: libvlc y medialibrary vienen precompiladas de Maven; solo se incluyen si existe el codigo nativo
+if (file('libvlcjni/libvlc').isDirectory()) include ':libvlcjni:libvlc', ':medialibrary'
 include ':application:tools', ':application:resources', ':application:mediadb', ':application:app', ':application:live-plot-graph', ':application:television', ':application:donations', ':application:remote-access-server'
 include ':application:vlc-android'
 include ':application:moviepedia'
