@@ -1,3 +1,64 @@
+# Cassette
+
+**Cassette** es mi versión personal de [VLC for Android](https://code.videolan.org/videolan/vlc-android) 3.7.2, pensada sobre todo para oír mi música en el coche con Android Auto. La he hecho junto a [Claude](https://claude.com/claude-code) (Anthropic), que escribió casi todo el código mientras yo probaba en mi móvil y en el coche. **No es un producto de VideoLAN** ni pretende sustituir a VLC: es un experimento que comparto por si a alguien le sirve.
+
+*English below.*
+
+## Qué cambia respecto a VLC
+
+- **Letras sincronizadas.** Busca primero un `.lrc` junto a la canción, después en su caché y, si no, en [LRCLIB](https://lrclib.net) (solo acepta letras cuya duración coincida ±3 s). Pantalla de letra en el reproductor (verso resaltado, toca un verso para saltar a él, ajuste de ±0,5 s por canción) y **el verso actual en Android Auto**, partido en trozos para que quepa en la tarjeta junto al mapa.
+- **Aleatorio de verdad.** VLC saltaba a una pista al azar, pero la cola seguía en su orden. Ahora la cola se baraja y, al quitar el aleatorio, vuelve a su orden original.
+- **Discos en su orden.** En Android Auto las pistas salen por número de disco y pista, no por orden alfabético, y los discos de un artista salen por año.
+- **Editor de etiquetas** (canción o disco entero) con búsqueda en [MusicBrainz](https://musicbrainz.org) que empareja cada fichero con su pista.
+- **Revisar biblioteca** (Ajustes › Audio). Lee las etiquetas reales de los ficheros y propone arreglos para lo que hace que VLC mezcle discos o los desordene:
+  - falta el «artista del álbum»: dos «Greatest Hits» de grupos distintos acaban siendo un solo disco con una sola portada;
+  - falta el número de disco en subcarpetas CD1/CD2;
+  - canciones sin título o sin número de pista;
+  - canciones que la biblioteca no tiene.
+
+  Guarda una copia de las etiquetas antiguas para poder deshacerlo.
+- Nombre, icono y id propios (`app.cassette.player`), así que se instala al lado de VLC; sin las actualizaciones nightly de VLC.
+
+## Limitaciones
+
+- Es una versión de uso personal: los textos nuevos están casi todos en español y escritos directamente en el código.
+- `libvlc` y `medialibrary` se usan precompilados desde Maven (los módulos nativos se quitaron de `settings.gradle`), así que no cambia nada del código C/C++.
+- Los ficheros `.opus` no se pueden editar (la librería de etiquetas, [jaudiotagger](https://bitbucket.org/ijabz/jaudiotagger), no los lee).
+- No hay APK publicado: si lo quieres, compílalo.
+
+## Compilar
+
+Necesitas JDK 17 y el SDK de Android.
+
+```bash
+./gradlew :application:app:assembleDebug
+```
+
+El APK sale en `application/app/build/outputs/apk/debug/`.
+
+Los cambios están en la rama `cassette`, sobre la etiqueta `3.7.2` de VLC. Casi todo el código nuevo está en `application/vlc-android/src/org/videolan/vlc/lyrics/` y `.../tags/`.
+
+---
+
+## English
+
+**Cassette** is my personal fork of VLC for Android 3.7.2, built mostly for listening to my music in the car through Android Auto, written together with [Claude](https://claude.com/claude-code). It is **not affiliated with VideoLAN**. Changes:
+
+- synced lyrics (`.lrc` sidecar → cache → LRCLIB), full-screen lyrics view and the current line on Android Auto;
+- shuffle that really shuffles the queue and restores it;
+- albums in track order and artists' albums by year in Android Auto;
+- a tag editor with MusicBrainz lookup and a "review library" screen that finds the tagging problems that make VLC merge or misorder albums (missing album artist, missing disc numbers in CD1/CD2 folders, missing titles or track numbers, files the library missed), with undo.
+
+Most new UI text is Spanish and hard-coded. Build with `./gradlew :application:app:assembleDebug` (JDK 17).
+
+## Licencia / License
+
+Igual que VLC for Android: GPLv2 o posterior (ver `COPYING`). jaudiotagger es LGPL. Gracias a VideoLAN y a todos los que han hecho VLC.
+
+---
+
+*Lo que sigue es el README original de VLC for Android.*
+
 # VLC for Android
 
 This is the official **Android** port of [VLC](https://videolan.org/vlc/).
