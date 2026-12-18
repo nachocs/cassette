@@ -207,9 +207,10 @@ class LibraryReviewDialog : CassetteDialog() {
         // Nombres de disco que usan varias carpetas: ahí VLC mezcla los discos si falta el artista del álbum
         val albumOwners = HashMap<String, MutableMap<File, String>>()
         for ((folder, ss) in groups) {
-            val album = ss.mapNotNull { it.tags[TagField.ALBUM]?.takeIf { a -> a.isNotBlank() } }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: continue
-            val who = ss.map { it.tags[TagField.ALBUM_ARTIST].orEmpty().ifEmpty { it.tags[TagField.ARTIST].orEmpty() } }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
-            albumOwners.getOrPut(album.lowercase()) { HashMap() }[folder] = who
+            for ((albumKey, disc) in albumsIn(ss)) {
+                val who = disc.map { it.tags[TagField.ALBUM_ARTIST].orEmpty().ifEmpty { it.tags[TagField.ARTIST].orEmpty() } }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
+                albumOwners.getOrPut(albumKey) { HashMap() }[folder] = who
+            }
         }
 
         for ((folder, ss) in groups.toSortedMap(compareBy { it.absolutePath.lowercase() })) {
@@ -218,41 +219,48 @@ class LibraryReviewDialog : CassetteDialog() {
             val mainArtist = artists.groupingBy { it }.eachCount().maxByOrNull { it.value }
             val name = "${mainArtist?.key ?: "?"} — ${album ?: folder.name}"
 
-            // 1. «Artista del álbum» que falta o que no es el mismo en todo el disco
-            val withAA = ss.mapNotNull { it.tags[TagField.ALBUM_ARTIST]?.takeIf { a -> a.isNotBlank() } }
-            val hasAlbum = ss.filter { !it.tags[TagField.ALBUM].isNullOrBlank() }
-            if (ss.size > 1 && hasAlbum.isNotEmpty()) {
-                val topAA = withAA.groupingBy { it }.eachCount().maxByOrNull { it.value }
+            // 1. «Artista del álbum» que falta o que no es el mismo en todo el disco.
+            //    Se mira cada disco por separado (mismo nombre de disco dentro de la carpeta): una carpeta
+            //    con canciones sueltas de varios artistas no es un disco y no se le pone un artista común.
+            for ((albumKey, disc) in albumsIn(ss)) {
+                if (disc.size < 2) continue
+                val discAlbum = disc.first().tags[TagField.ALBUM].orEmpty()
+                val discArtists = disc.map { it.tags[TagField.ARTIST].orEmpty() }.filter { it.isNotBlank() }
+                val discMain = discArtists.groupingBy { it }.eachCount().maxByOrNull { it.value }
+                val discName = "${discMain?.key ?: "?"} — $discAlbum"
+                val topAA = disc.mapNotNull { it.tags[TagField.ALBUM_ARTIST]?.takeIf { a -> a.isNotBlank() } }
+                        .groupingBy { it }.eachCount().maxByOrNull { it.value }
                 val proposed = when {
                     // Lo que diga la mayoría del disco
-                    topAA != null && topAA.value * 2 >= ss.size -> topAA.key
-                    mainArtist != null && mainArtist.value >= artists.size * 0.8 -> mainArtist.key
+                    topAA != null && topAA.value * 2 > disc.size -> topAA.key
+                    discMain != null && discMain.value >= discArtists.size * 0.8 -> discMain.key
+                    discArtists.distinct().size > 1 -> "Various Artists"
                     topAA != null -> topAA.key
-                    else -> "Various Artists"
+                    else -> continue
                 }
-                val targets = hasAlbum.filter { it.tags[TagField.ALBUM_ARTIST].orEmpty() != proposed }
-                if (targets.isNotEmpty()) {
-                    val missing = targets.count { it.tags[TagField.ALBUM_ARTIST].isNullOrBlank() }
-                    val odd = targets.mapNotNull { it.tags[TagField.ALBUM_ARTIST]?.takeIf { a -> a.isNotBlank() } }.distinct()
-                    val what = listOfNotNull(
-                            if (missing > 0) "$missing canciones sin «artista del álbum»" else null,
-                            if (odd.isNotEmpty()) "${targets.size - missing} con otro distinto (${odd.take(2).joinToString(", ") { "«$it»" }})" else null
-                    ).joinToString(" y ")
-                    // Otras carpetas con un disco del mismo nombre y de otro artista
-                    val others = albumOwners[album?.lowercase()].orEmpty().filterKeys { it != folder }.values
-                            .filter { it.isNotBlank() && !it.equals(proposed, true) && !it.equals(mainArtist?.key, true) }.distinct()
-                    val clash = if (others.isNotEmpty()) "\n⚠ Ahora se mezcla con «$album» de ${others.take(3).joinToString(", ")}." else ""
-                    issues.add(Issue(if (missing > 0) "$name: falta el artista del álbum" else "$name: artista del álbum distinto",
-                            "$what: se pondrá «$proposed» en todas.$clash",
-                            targets.map { TagChange(it.file, mapOf(TagField.ALBUM_ARTIST to proposed)) }))
-                }
+                val targets = disc.filter { it.tags[TagField.ALBUM_ARTIST].orEmpty() != proposed }
+                if (targets.isEmpty()) continue
+                val missing = targets.count { it.tags[TagField.ALBUM_ARTIST].isNullOrBlank() }
+                val odd = targets.mapNotNull { it.tags[TagField.ALBUM_ARTIST]?.takeIf { a -> a.isNotBlank() } }.distinct()
+                val what = listOfNotNull(
+                        if (missing > 0) "$missing canciones sin «artista del álbum»" else null,
+                        if (odd.isNotEmpty()) "${targets.size - missing} con otro distinto (${odd.take(2).joinToString(", ") { "«$it»" }})" else null
+                ).joinToString(" y ")
+                // Otras carpetas con un disco del mismo nombre y de otro artista
+                val others = albumOwners[albumKey].orEmpty().filterKeys { it != folder }.values
+                        .filter { it.isNotBlank() && !it.equals(proposed, true) && !it.equals(discMain?.key, true) }.distinct()
+                val clash = if (others.isNotEmpty()) "\n⚠ Ahora se mezcla con «$discAlbum» de ${others.take(3).joinToString(", ")}." else ""
+                issues.add(Issue(if (missing > 0) "$discName: falta el artista del álbum" else "$discName: artista del álbum distinto",
+                        "$what: se pondrá «$proposed» en todas.$clash",
+                        targets.map { TagChange(it.file, mapOf(TagField.ALBUM_ARTIST to proposed)) }))
             }
 
             // 2. Varios nombres de disco en la misma carpeta (sin contar CD1/CD2 distintos)
             val albums = ss.mapNotNull { it.tags[TagField.ALBUM]?.takeIf { a -> a.isNotBlank() } }.distinct()
             if (albums.size > 1 && album != null && ss.none { it.discFromFolder != null }) {
                 val wrong = ss.filter { !it.tags[TagField.ALBUM].isNullOrBlank() && it.tags[TagField.ALBUM] != album }
-                if (wrong.size < ss.size / 2) issues.add(Issue("$name: nombres de disco distintos",
+                val sameArtist = wrong.all { it.tags[TagField.ARTIST].orEmpty().equals(mainArtist?.key.orEmpty(), true) }
+                if (wrong.size < ss.size / 2 && sameArtist) issues.add(Issue("$name: nombres de disco distintos",
                         "${wrong.size} canciones dicen ser de otro disco (${wrong.mapNotNull { it.tags[TagField.ALBUM] }.distinct().take(2).joinToString(" / ") { "«$it»" }}): se pondrá «$album».",
                         wrong.map { TagChange(it.file, mapOf(TagField.ALBUM to album)) }, checked = false))
             }
@@ -296,6 +304,11 @@ class LibraryReviewDialog : CassetteDialog() {
         // Lo más grave primero: discos que se mezclan con otros
         return issues.sortedByDescending { it.detail.contains("⚠") }
     }
+
+    /** Discos de una carpeta: canciones con el mismo nombre de disco (sin distinguir mayúsculas). */
+    private fun albumsIn(songs: List<Song>): Map<String, List<Song>> = songs
+            .filter { !it.tags[TagField.ALBUM].isNullOrBlank() }
+            .groupBy { it.tags[TagField.ALBUM]!!.trim().lowercase() }
 
     private fun walk(dir: File, out: MutableList<File>, ignored: MutableSet<File>) {
         val children = dir.listFiles() ?: return
