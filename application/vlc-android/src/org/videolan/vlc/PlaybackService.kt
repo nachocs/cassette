@@ -19,6 +19,7 @@
 
 package org.videolan.vlc
 
+import org.videolan.vlc.tags.SongDeleter
 import org.videolan.vlc.tags.CoverGuard
 import android.annotation.TargetApi
 import android.app.KeyguardManager
@@ -1363,6 +1364,13 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
                 else -> R.drawable.ic_auto_repeat_normal
             }
             pscb.addCustomAction(CUSTOM_ACTION_REPEAT, getString(R.string.repeat_title), repeatResId)
+        }
+        // Cassette: borrar la canción desde el coche (dos pulsaciones)
+        if (!podcastMode && SongDeleter.canDelete(currentMediaWrapper)) {
+            val armed = SongDeleter.isArmed(this)
+            pscb.addCustomAction(SongDeleter.CUSTOM_ACTION_DELETE,
+                    getString(if (armed) R.string.cassette_delete_confirm_car else R.string.cassette_delete_song),
+                    if (armed) R.drawable.ic_auto_delete_confirm else R.drawable.ic_auto_delete)
         }
         addCustomSeekActions(pscb, podcastMode or settings.getBoolean(ENABLE_ANDROID_AUTO_SEEK_BUTTONS, false))
         addCustomSpeedActions(pscb, podcastMode or settings.getBoolean(ENABLE_ANDROID_AUTO_SPEED_BUTTONS, false))

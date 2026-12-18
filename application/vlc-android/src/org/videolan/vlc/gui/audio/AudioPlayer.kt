@@ -448,6 +448,7 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
                 }
                 CTX_INFORMATION -> showInfoDialog(playlistAdapter.getItem(position))
                 ContextOption.CTX_EDIT_TAGS -> org.videolan.vlc.tags.TagEditorDialog.open(requireActivity(), playlistAdapter.getItem(position))
+                ContextOption.CTX_DELETE -> org.videolan.vlc.tags.SongDeleter.confirmAndDelete(requireActivity(), playlistModel.service, playlistAdapter.getItem(position))
                 CTX_GO_TO_FOLDER -> showParentFolder(playlistAdapter.getItem(position))
                 CTX_GO_TO_ALBUM -> {
                     val i = Intent(requireActivity(), HeaderMediaListActivity::class.java)
@@ -485,6 +486,7 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
         val flags = FlagSet(ContextOption::class.java).apply {
             addAll(CTX_GO_TO_FOLDER, CTX_INFORMATION, CTX_REMOVE_FROM_PLAYLIST, CTX_STOP_AFTER_THIS, ContextOption.CTX_EDIT_TAGS)
             if (item?.uri?.scheme != "content") addAll(CTX_ADD_TO_PLAYLIST, CTX_SET_RINGTONE, CTX_SHARE)
+            if (org.videolan.vlc.tags.SongDeleter.canDelete(item)) add(ContextOption.CTX_DELETE)
             if (item?.album != null) add(CTX_GO_TO_ALBUM)
             if (item?.artist != null) add(CTX_GO_TO_ARTIST)
             if (item?.isFavorite == true) add(CTX_FAV_REMOVE) else add(CTX_FAV_ADD)

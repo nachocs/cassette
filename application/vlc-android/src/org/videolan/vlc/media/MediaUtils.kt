@@ -114,6 +114,10 @@ object MediaUtils {
     suspend fun deleteMedia(mw: MediaLibraryItem, failCB: Runnable? = null) = withContext(Dispatchers.IO) {
         val foldersToReload = LinkedList<String>()
         val mediaPaths = LinkedList<String>()
+        // Cassette: lo que se borra sale antes de la cola (si sonaba, pasa a la siguiente)
+        PlaybackService.instance?.let { service ->
+            org.videolan.vlc.tags.SongDeleter.leaveQueue(service, mw.tracks.mapNotNull { it.location }.toSet())
+        }
         for (media in mw.tracks) {
             val path = media.uri.path
             val parentPath = FileUtils.getParent(path)

@@ -22,6 +22,7 @@
  */
 package org.videolan.vlc
 
+import org.videolan.vlc.tags.SongDeleter
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothProfile
@@ -257,6 +258,7 @@ internal class MediaSessionCallback(private val playbackService: PlaybackService
                     }
                 }
             }
+            SongDeleter.CUSTOM_ACTION_DELETE -> SongDeleter.onCarAction(playbackService)
             CUSTOM_ACTION_REWIND -> onRewind()
             CUSTOM_ACTION_FAST_FORWARD -> onFastForward()
             CUSTOM_ACTION_SHUFFLE -> if (playbackService.canShuffle()) playbackService.shuffle()

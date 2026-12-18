@@ -768,6 +768,13 @@
     <string name="cassette_lyrics_auto">Letra en Android Auto</string>
     <string name="cassette_lyrics_auto_summary">El verso que suena sustituye al subtítulo</string>
     <string name="cassette_edit_tags">Editar etiquetas</string>
+    <string name="cassette_delete_song">Borrar canción</string>
+    <string name="cassette_delete_confirm_car">Pulsa borrar otra vez para eliminar la canción</string>
+    <string name="cassette_delete_done">Borrada: %s</string>
+    <string name="cassette_delete_failed">No se pudo borrar %s</string>
+    <string name="cassette_delete_not_possible">Esta canción no es un fichero del móvil y no se puede borrar</string>
+    <string name="cassette_delete_title">¿Borrar «%s»?</string>
+    <string name="cassette_delete_message">Se borrará el fichero del móvil. No se puede deshacer.\n\n%s</string>
     <string name="cassette_review_library">Revisar biblioteca</string>
     <string name="cassette_review_library_summary">Busca discos que se mezclan, canciones sin título, número de pista o de disco, y canciones que no salen en la biblioteca</string>
 </resources>

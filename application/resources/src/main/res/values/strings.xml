@@ -1460,6 +1460,13 @@
     <string name="cassette_lyrics_auto">Show lyrics in Android Auto</string>
     <string name="cassette_lyrics_auto_summary">The line being sung replaces the subtitle</string>
     <string name="cassette_edit_tags">Edit tags</string>
+    <string name="cassette_delete_song">Delete song</string>
+    <string name="cassette_delete_confirm_car">Press delete again to erase this song</string>
+    <string name="cassette_delete_done">Deleted: %s</string>
+    <string name="cassette_delete_failed">Could not delete %s</string>
+    <string name="cassette_delete_not_possible">This song is not a file on the phone and cannot be deleted</string>
+    <string name="cassette_delete_title">Delete «%s»?</string>
+    <string name="cassette_delete_message">The file will be erased from the phone. This cannot be undone.\n\n%s</string>
     <string name="cassette_review_library">Review library</string>
     <string name="cassette_review_library_summary">Find albums that get mixed up, songs without title, track or disc number, and songs missing from the library</string>
 </resources>
