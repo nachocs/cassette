@@ -770,6 +770,11 @@
     <string name="cassette_lyrics_auto">Letra en Android Auto</string>
     <string name="cassette_lyrics_auto_summary">El verso que suena sustituye al subtítulo</string>
     <string name="cassette_edit_tags">Editar etiquetas</string>
+    <string name="cassette_favorites">Favoritos</string>
+    <string name="cassette_favorite_add">Añadir a favoritos</string>
+    <string name="cassette_favorite_remove">Quitar de favoritos</string>
+    <string name="cassette_favorite_added">Añadida a favoritos</string>
+    <string name="cassette_favorite_removed">Quitada de favoritos</string>
     <string name="cassette_delete_song">Borrar canción</string>
     <string name="cassette_delete_confirm_car">Pulsa borrar otra vez para eliminar la canción</string>
     <string name="cassette_delete_done">Borrada: %s</string>

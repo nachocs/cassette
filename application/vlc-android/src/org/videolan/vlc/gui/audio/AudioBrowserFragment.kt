@@ -137,7 +137,7 @@ class AudioBrowserFragment : BaseAudioBrowser<AudioBrowserViewModel>() {
                 lists.add(it.findViewById(R.id.audio_list))
             }
         }
-        val titles = arrayOf(getString(R.string.artists), getString(R.string.albums), getString(R.string.tracks), getString(R.string.genres), getString(R.string.playlists))
+        val titles = arrayOf(getString(R.string.artists), getString(R.string.albums), getString(R.string.tracks), getString(R.string.genres), getString(R.string.playlists), getString(R.string.cassette_favorites))
         viewPager.offscreenPageLimit = MODE_TOTAL - 1
         audioPagerAdapter = AudioPagerAdapter(views.toTypedArray(), titles)
         @Suppress("UNCHECKED_CAST")
@@ -265,7 +265,8 @@ class AudioBrowserFragment : BaseAudioBrowser<AudioBrowserViewModel>() {
         }.launchWhenStarted(lifecycleScope)
         genresAdapter = AudioBrowserAdapter(MediaLibraryItem.TYPE_GENRE, this).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
         playlistAdapter = AudioBrowserAdapter(MediaLibraryItem.TYPE_PLAYLIST, this).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
-        adapters = arrayOf(artistsAdapter, albumsAdapter, songsAdapter, genresAdapter, playlistAdapter)
+        val favoritesAdapter = AudioBrowserAdapter(MediaLibraryItem.TYPE_MEDIA, this).apply { stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY }
+        adapters = arrayOf(artistsAdapter, albumsAdapter, songsAdapter, genresAdapter, playlistAdapter, favoritesAdapter)
         setupProvider()
     }
 
@@ -334,7 +335,7 @@ class AudioBrowserFragment : BaseAudioBrowser<AudioBrowserViewModel>() {
                 DisplaySettingsDialog.newInstance(
                     displayInCards = viewModel.providersInCard[currentTab],
                     showAllArtists = if (currentTab == 0) Settings.getInstance(requireActivity()).getBoolean(KEY_ARTISTS_SHOW_ALL, false) else null,
-                    onlyFavs = viewModel.providers[currentTab].onlyFavorites,
+                    onlyFavs = if (currentTab == FAVORITES_TAB) null else viewModel.providers[currentTab].onlyFavorites,
                     sorts = sorts,
                     currentSort = viewModel.providers[currentTab].sort,
                     currentSortDesc = viewModel.providers[currentTab].desc,
@@ -400,12 +401,13 @@ class AudioBrowserFragment : BaseAudioBrowser<AudioBrowserViewModel>() {
             val view = tab?.customView ?: View.inflate(requireActivity(), R.layout.audio_tab, null)
             val title = view.findViewById<TextView>(R.id.tab_title)
             title.text = audioPagerAdapter.getPageTitle(i)
-            if (viewModel.providers[i].onlyFavorites) title.addFavoritesIcon() else title.removeDrawables()
+            if (i != FAVORITES_TAB && viewModel.providers[i].onlyFavorites) title.addFavoritesIcon() else title.removeDrawables()
             tab?.customView = view
         }
     }
 
     override fun onPageSelected(position: Int) {
+        if (position == FAVORITES_TAB) viewModel.providers[FAVORITES_TAB].refresh()
         updateEmptyView()
         setFabPlayShuffleAllVisibility()
     }
@@ -414,6 +416,8 @@ class AudioBrowserFragment : BaseAudioBrowser<AudioBrowserViewModel>() {
         adapter = adapters[tab.position]
         viewModel.currentTab = tab.position
         setupProvider()
+        // Cassette: las estrellas que se ponen en otras pestañas no avisan a esta lista
+        if (tab.position == FAVORITES_TAB) viewModel.providers[FAVORITES_TAB].refresh()
         super.onTabSelected(tab)
         binding.songsFastScroller.setRecyclerView(lists[tab.position], viewModel.providers[tab.position])
         settings.putSingle(KEY_AUDIO_CURRENT_TAB, tab.position)
@@ -499,7 +503,8 @@ class AudioBrowserFragment : BaseAudioBrowser<AudioBrowserViewModel>() {
         const val TAG = "VLC/AudioBrowserFragment"
 
         private const val KEY_LISTS_POSITIONS = "key_lists_position"
-        private const val MODE_TOTAL = 5 // Number of audio lists
+        private const val MODE_TOTAL = 6 // Number of audio lists (Cassette: + Favoritos)
+        private const val FAVORITES_TAB = 5
 
         const val TAG_ITEM = "ML_ITEM"
     }

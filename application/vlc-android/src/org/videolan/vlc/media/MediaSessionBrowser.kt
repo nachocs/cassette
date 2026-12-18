@@ -134,6 +134,7 @@ class MediaSessionBrowser {
         const val ID_SHUFFLE_ALL = "$ID_HOME/shuffle_all"
         const val ID_LAST_ADDED = "$ID_HOME/last_added"
         const val ID_HISTORY = "$ID_HOME/history"
+        const val ID_FAVORITES = "$ID_HOME/favorites"
 
         // Library menu
         const val ID_ARTIST = "$ID_LIBRARY/r"
@@ -218,6 +219,19 @@ class MediaSessionBrowser {
                     } else null
                     val lastAddedMediaDesc = getPlayAllBuilder(context, ID_LAST_ADDED, R.string.auto_last_added_media, recentAudioSize, lastAddedPath).build()
                     results.add(MediaBrowserCompat.MediaItem(lastAddedMediaDesc, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE))
+                    /* Cassette: Favoritos */
+                    val favorites = org.videolan.vlc.tags.Favorites.list()
+                    val favoritesPath = if (favorites.isNotEmpty()) {
+                        Uri.Builder()
+                                .appendPath(ArtworkProvider.FAVORITES)
+                                .appendPath("${ArtworkProvider.computeChecksum(favorites.toList())}")
+                                .appendPath("${favorites.size}")
+                                .build()
+                    } else null
+                    val favoritesDesc = getPlayAllBuilder(context, ID_FAVORITES, R.string.cassette_favorites, favorites.size, favoritesPath)
+                            .apply { if (favoritesPath == null) setIconUri(res.getResourceUri(R.drawable.ic_auto_star_circle)) }
+                            .build()
+                    results.add(MediaBrowserCompat.MediaItem(favoritesDesc, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE))
                     /* History */
                     if (Settings.getInstance(context).getBoolean(PLAYBACK_HISTORY, true)) {
                         val lastMediaPlayed = ml.history(Medialibrary.HISTORY_TYPE_LOCAL)?.toList()?.filter { isMediaAudio(it) }
@@ -311,6 +325,9 @@ class MediaSessionBrowser {
                 ID_LAST_ADDED -> {
                     limitSize = true
                     list = ml.getPagedAudio(Medialibrary.SORT_INSERTIONDATE, true, false, false, MAX_HISTORY_SIZE, 0)
+                }
+                ID_FAVORITES -> {
+                    list = org.videolan.vlc.tags.Favorites.list()
                 }
                 ID_HISTORY -> {
                     limitSize = true

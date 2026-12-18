@@ -1462,6 +1462,11 @@
     <string name="cassette_lyrics_auto">Show lyrics in Android Auto</string>
     <string name="cassette_lyrics_auto_summary">The line being sung replaces the subtitle</string>
     <string name="cassette_edit_tags">Edit tags</string>
+    <string name="cassette_favorites">Favorites</string>
+    <string name="cassette_favorite_add">Add to favorites</string>
+    <string name="cassette_favorite_remove">Remove from favorites</string>
+    <string name="cassette_favorite_added">Added to favorites</string>
+    <string name="cassette_favorite_removed">Removed from favorites</string>
     <string name="cassette_delete_song">Delete song</string>
     <string name="cassette_delete_confirm_car">Press delete again to erase this song</string>
     <string name="cassette_delete_done">Deleted: %s</string>

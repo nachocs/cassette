@@ -19,6 +19,7 @@
 
 package org.videolan.vlc
 
+import org.videolan.vlc.tags.Favorites
 import org.videolan.vlc.tags.SongDeleter
 import org.videolan.vlc.tags.CoverGuard
 import android.annotation.TargetApi
@@ -1364,6 +1365,12 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
                 else -> R.drawable.ic_auto_repeat_normal
             }
             pscb.addCustomAction(CUSTOM_ACTION_REPEAT, getString(R.string.repeat_title), repeatResId)
+        }
+        // Cassette: estrella de favoritos
+        currentMediaWrapper?.takeIf { !podcastMode && Favorites.canBeFavorite(it) }?.let { mw ->
+            pscb.addCustomAction(Favorites.CUSTOM_ACTION_FAVORITE,
+                    getString(if (mw.isFavorite) R.string.cassette_favorite_remove else R.string.cassette_favorite_add),
+                    if (mw.isFavorite) R.drawable.ic_auto_star_filled else R.drawable.ic_auto_star)
         }
         // Cassette: borrar la canción desde el coche (dos pulsaciones)
         if (!podcastMode && SongDeleter.canDelete(currentMediaWrapper)) {

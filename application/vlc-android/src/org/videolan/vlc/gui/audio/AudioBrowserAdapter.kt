@@ -23,6 +23,8 @@
 
 package org.videolan.vlc.gui.audio
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.annotation.TargetApi
 import android.content.Context
 import android.graphics.drawable.BitmapDrawable
@@ -197,6 +199,8 @@ open class AudioBrowserAdapter @JvmOverloads constructor(
         holder.binding.setVariable(BR.inSelection,multiSelectHelper.inActionMode)
         holder.binding.invalidateAll()
         holder.binding.executePendingBindings()
+        // Después de los bindings: si no, vuelven a enseñar el corazón de VLC
+        bindStar(holder, item)
         if (position == focusNext) {
             holder.binding.root.requestFocus()
             focusNext = -1
@@ -220,8 +224,38 @@ open class AudioBrowserAdapter @JvmOverloads constructor(
                     UPDATE_REORDER -> {
                        holder.binding.invalidateAll()
                     }
-                    UPDATE_FAVORITE_STATE -> getItem(position)?.let { holder.binding.setVariable(BR.isFavorite, it.isFavorite) }
+                    UPDATE_FAVORITE_STATE -> getItem(position)?.let {
+                        holder.binding.setVariable(BR.isFavorite, it.isFavorite)
+                        holder.binding.executePendingBindings()
+                        bindStar(holder, it)
+                    }
                 }
+            }
+        }
+    }
+
+    /**
+     * Cassette: estrella en las filas de canciones de la vista de lista. Tocarla marca o desmarca
+     * la canción como favorita; el corazón pequeño de VLC se oculta para no repetir.
+     */
+    private fun bindStar(holder: AbstractMediaItemViewHolder<ViewDataBinding>, item: MediaLibraryItem?) {
+        val binding = holder.binding as? AudioBrowserItemBinding ?: return
+        val star = binding.cassetteStar
+        val media = item as? MediaWrapper
+        if (media == null || !org.videolan.vlc.tags.Favorites.canBeFavorite(media) || multiSelectHelper.inActionMode) {
+            star.visibility = View.GONE
+            return
+        }
+        binding.mediaFavorite.visibility = View.GONE
+        star.visibility = View.VISIBLE
+        star.setImageResource(if (media.isFavorite) R.drawable.ic_cassette_star else R.drawable.ic_cassette_star_border)
+        star.contentDescription = star.context.getString(if (media.isFavorite) R.string.cassette_favorite_remove else R.string.cassette_favorite_add)
+        star.setOnClickListener {
+            (star.context as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope?.launch {
+                val now = org.videolan.vlc.tags.Favorites.toggle(media) ?: return@launch
+                star.setImageResource(if (now) R.drawable.ic_cassette_star else R.drawable.ic_cassette_star_border)
+                star.contentDescription = star.context.getString(if (now) R.string.cassette_favorite_remove else R.string.cassette_favorite_add)
+                org.videolan.vlc.tags.Favorites.changed()
             }
         }
     }

@@ -128,6 +128,9 @@ class ArtworkProvider : ContentProvider() {
             when (uriSegments[0]) {
                 HISTORY -> getPFDFromByteArray(getHistory(ctx))
                 LAST_ADDED -> getPFDFromByteArray(getLastAdded(ctx))
+                FAVORITES -> getPFDFromByteArray(runBlocking(Dispatchers.IO) {
+                    getHomeImage(ctx, FAVORITES, ctx.getFromMl { org.videolan.vlc.tags.Favorites.list() })
+                })
                 SHUFFLE_ALL -> getPFDFromByteArray(getShuffleAll(ctx))
                 VIDEO -> if (remoteAccess)
                     getMediaImage(ctx, ContentUris.parseId(uri), false, fallbackIcon =  if (bigVariant) R.drawable.ic_remote_video_unknown_big else R.drawable.ic_remote_video_unknown, isLarge = true)
@@ -394,13 +397,17 @@ class ArtworkProvider : ContentProvider() {
                 val iconAddition = when (key) {
                     SHUFFLE_ALL -> getBitmapFromDrawable(context, R.drawable.ic_auto_shuffle_circle)
                     LAST_ADDED -> getBitmapFromDrawable(context, R.drawable.ic_auto_new_circle)
+                    FAVORITES -> getBitmapFromDrawable(context, R.drawable.ic_auto_star_circle)
                     HISTORY -> getBitmapFromDrawable(context, R.drawable.ic_auto_history_circle)
                     else -> null
                 }
                 cover = ThumbnailsProvider.getPlaylistOrGenreImage("${key}_256", tracks, 256, iconAddition)
             }
         }
-        return BitmapUtil.encodeImage(cover ?: context.getBitmapFromDrawable(R.drawable.ic_auto_playall), ENABLE_TRACING){
+        // Cassette: sin carátulas, la tarjeta de favoritos lleva una estrella
+        val fallback = if (key == FAVORITES) context.getBitmapFromDrawable(R.drawable.ic_auto_star_circle, 256, 256)
+        else context.getBitmapFromDrawable(R.drawable.ic_auto_playall)
+        return BitmapUtil.encodeImage(cover ?: fallback, ENABLE_TRACING){
             getTimestamp()
         }
     }
@@ -550,6 +557,7 @@ class ArtworkProvider : ContentProvider() {
         const val PLAYLIST = "playlist"
         const val PLAY_ALL = "play_all"
         const val LAST_ADDED = "last_added"
+        const val FAVORITES = "favorites"
         const val SHUFFLE = "shuffle"
         const val SHUFFLE_ALL = "shuffle_all"
 

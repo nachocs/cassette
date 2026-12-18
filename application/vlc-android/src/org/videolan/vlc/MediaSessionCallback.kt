@@ -259,6 +259,7 @@ internal class MediaSessionCallback(private val playbackService: PlaybackService
                 }
             }
             SongDeleter.CUSTOM_ACTION_DELETE -> SongDeleter.onCarAction(playbackService)
+            org.videolan.vlc.tags.Favorites.CUSTOM_ACTION_FAVORITE -> org.videolan.vlc.tags.Favorites.onCarAction(playbackService)
             CUSTOM_ACTION_REWIND -> onRewind()
             CUSTOM_ACTION_FAST_FORWARD -> onFastForward()
             CUSTOM_ACTION_SHUFFLE -> if (playbackService.canShuffle()) playbackService.shuffle()
@@ -297,6 +298,11 @@ internal class MediaSessionCallback(private val playbackService: PlaybackService
                         if (tracks.isNotEmpty() && isActive) {
                             loadMedia(tracks.toList(), position)
                         }
+                    }
+                    MediaSessionBrowser.ID_FAVORITES -> {
+                        val tracks = context.getFromMl { org.videolan.vlc.tags.Favorites.list() }
+                        if (tracks.isNotEmpty() && isActive) loadMedia(tracks.toList(), position)
+                        else playbackService.displayPlaybackError(R.string.nofav)
                     }
                     MediaSessionBrowser.ID_HISTORY -> {
                         val tracks = context.getFromMl { history(Medialibrary.HISTORY_TYPE_LOCAL)?.toList()?.filter { MediaSessionBrowser.isMediaAudio(it) } }

@@ -146,7 +146,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 vlc:layout_constraintBottom_toBottomOf="parent"
-                vlc:layout_constraintEnd_toStartOf="@+id/item_more"
+                vlc:layout_constraintEnd_toStartOf="@+id/cassette_star"
                 vlc:layout_constraintTop_toTopOf="parent">
 
             <ImageView
@@ -241,6 +241,20 @@
                 vlc:layout_constraintStart_toStartOf="@+id/title"
                 vlc:layout_constraintTop_toBottomOf="@+id/title"
                 vlc:placeholder="@{item}" />
+
+        <!-- Cassette: estrella de favoritos (solo en canciones; la enseña el adaptador) -->
+        <ImageView
+                android:id="@+id/cassette_star"
+                android:layout_width="40dp"
+                android:layout_height="0dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cassette_favorite_add"
+                android:scaleType="center"
+                android:visibility="gone"
+                vlc:layout_constraintBottom_toBottomOf="parent"
+                vlc:layout_constraintEnd_toStartOf="@+id/item_more"
+                vlc:layout_constraintTop_toTopOf="parent"
+                vlc:srcCompat="@drawable/ic_cassette_star_border" />
 
         <ImageView
                 android:id="@+id/item_more"
