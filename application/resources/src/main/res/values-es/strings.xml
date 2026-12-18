@@ -764,6 +764,8 @@
     <string name="cassette_lyrics_unsynced">Letra sin sincronizar</string>
     <string name="cassette_lyrics_offset">Sincronía: %1$s s</string>
     <string name="cassette_lyrics_online">Buscar letras en internet (LRCLIB)</string>
+    <string name="cassette_lyrics_player">Letra sobre la carátula del reproductor</string>
+    <string name="cassette_lyrics_player_summary">Reproductor a pantalla completa: la letra sobre la carátula. Toca la carátula para enseñarla u ocultarla</string>
     <string name="cassette_lyrics_online_summary">Si no hay un fichero .lrc junto a la canción</string>
     <string name="cassette_lyrics_auto">Letra en Android Auto</string>
     <string name="cassette_lyrics_auto_summary">El verso que suena sustituye al subtítulo</string>

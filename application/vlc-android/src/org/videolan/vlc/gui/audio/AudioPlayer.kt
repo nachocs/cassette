@@ -496,6 +496,21 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
 
     override fun getLifeCycle() = this.lifecycle
 
+    /** Cassette: la letra va dentro del recuadro de la carátula de la canción que suena. */
+    private var lyricsCover: org.videolan.vlc.lyrics.LyricsCoverView? = null
+
+    private fun attachLyricsCover() {
+        val service = playlistModel.service ?: return
+        if (!service.hasMedia()) return
+        val switcher = binding.coverMediaSwitcher
+        val current = switcher.getChildAt(if (service.hasPrevious()) 1 else 0) ?: return
+        val card = current.findViewById<ViewGroup>(R.id.cover_card) ?: return
+        val view = lyricsCover ?: org.videolan.vlc.lyrics.LyricsCoverView(requireContext()).also { lyricsCover = it }
+        if (view.parent === card) return
+        (view.parent as? ViewGroup)?.removeView(view)
+        card.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
     private suspend fun doUpdate() {
         if (isVisible && playlistModel.switchToVideo()) return
         updatePlayPause()
@@ -503,6 +518,7 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
         updateRepeatMode()
         binding.audioMediaSwitcher.updateMedia(playlistModel.service)
         binding.coverMediaSwitcher.updateMedia(playlistModel.service)
+        attachLyricsCover()
         playlistModel.service?.currentMediaWrapper?.let {
             binding.audioMediaSwitcher.contentDescription = getString(R.string.talkback_audio_player,TalkbackUtil.getAudioTrack(requireActivity(), it))
             binding.trackInfoContainer?.contentDescription = getString(R.string.talkback_audio_player,TalkbackUtil.getAudioTrack(requireActivity(), it))
@@ -1068,6 +1084,11 @@ class AudioPlayer : Fragment(), PlaylistAdapter.IPlayer, TextWatcher, IAudioPlay
                 AudioMediaSwitcherListener.NEXT_MEDIA -> playlistModel.next()
             }
             (activity as? AudioPlayerContainerActivity)?.playerBehavior?.lock(false)
+        }
+
+        override fun onTouchClick() {
+            // Cassette: tocar la carátula enseña u oculta la letra
+            lyricsCover?.toggle()
         }
 
         override fun onTextClicked() {
