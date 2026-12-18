@@ -23,6 +23,7 @@
  */
 package org.videolan.vlc.media
 
+import org.videolan.vlc.tags.CoverGuard
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
@@ -549,7 +550,8 @@ class MediaSessionBrowser {
                 }
 
                 /* Icon */
-                val iconUri = if (libraryItem.itemType != MediaLibraryItem.TYPE_PLAYLIST && !libraryItem.artworkMrl.isNullOrEmpty() && isPathValid(libraryItem.artworkMrl)) {
+                val ownArt = if (libraryItem.itemType != MediaLibraryItem.TYPE_PLAYLIST) CoverGuard.artworkFor(libraryItem) else null
+                val iconUri = if (!ownArt.isNullOrEmpty() && isPathValid(ownArt)) {
                     val iconUri = Uri.Builder()
                     when (libraryItem.itemType) {
                         MediaLibraryItem.TYPE_ARTIST ->{
@@ -566,7 +568,7 @@ class MediaSessionBrowser {
                         }
                     }
                     iconUri.appendPath("${libraryItem.id}")
-                    artworkToUriCache.getOrPut(libraryItem.artworkMrl) { ArtworkProvider.buildUri(context, iconUri.build()) }
+                    artworkToUriCache.getOrPut(ownArt) { ArtworkProvider.buildUri(context, iconUri.build()) }
                 } else if (libraryItem.itemType == MediaLibraryItem.TYPE_MEDIA && (libraryItem as MediaWrapper).type == MediaWrapper.TYPE_STREAM)
                     res.getResourceUri(R.drawable.ic_auto_stream_unknown)
                 else {

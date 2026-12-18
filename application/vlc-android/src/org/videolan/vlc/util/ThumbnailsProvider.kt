@@ -1,6 +1,7 @@
 package org.videolan.vlc.util
 
 
+import org.videolan.vlc.tags.CoverGuard
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
@@ -54,7 +55,7 @@ object ThumbnailsProvider {
         return if (isMediaVideo(item))
             getVideoThumbnail(item, width)
         else
-            readCoverBitmap(Uri.decode(item.artworkMrl), width)
+            readCoverBitmap(Uri.decode(CoverGuard.artworkFor(item)), width)
     }
 
     fun isMediaVideo(item: MediaWrapper) = item.type == MediaWrapper.TYPE_VIDEO && item.artworkMrl.isNullOrEmpty()
@@ -70,7 +71,12 @@ object ThumbnailsProvider {
         return item.artworkMrl
     }
 
-    fun getMediaCacheKey(isMedia: Boolean, item: MediaLibraryItem, width: String = "") = if (width.isEmpty()) getMediaThumbnailPath(isMedia, item) else "${getMediaThumbnailPath(isMedia, item)}_$width"
+    fun getMediaCacheKey(isMedia: Boolean, item: MediaLibraryItem, width: String = ""): String? {
+        val path = getMediaThumbnailPath(isMedia, item) ?: return null
+        // Cassette: la clave incluye el elemento, no solo la ruta de la carátula (ver CoverGuard)
+        val key = if (isMedia && isMediaVideo(item as MediaWrapper)) path else "$path@${item.itemType}:${item.id}"
+        return if (width.isEmpty()) key else "${key}_$width"
+    }
 
     @WorkerThread
     fun getVideoThumbnail(media: MediaWrapper, width: Int): Bitmap? {
@@ -209,7 +215,7 @@ object ThumbnailsProvider {
             is MediaWrapper -> getMediaThumbnail(item, width)
             is Folder -> getFolderThumbnail(item, width)
             is VideoGroup -> getVideoGroupThumbnail(item, width)
-            else -> readCoverBitmap(Uri.decode(item.artworkMrl), width)
+            else -> readCoverBitmap(Uri.decode(CoverGuard.artworkFor(item)), width)
         }
     }
 

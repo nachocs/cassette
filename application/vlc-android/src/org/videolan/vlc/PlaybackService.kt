@@ -19,6 +19,7 @@
 
 package org.videolan.vlc
 
+import org.videolan.vlc.tags.CoverGuard
 import android.annotation.TargetApi
 import android.app.KeyguardManager
 import android.app.Notification
@@ -527,21 +528,21 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
         @MainThread
         get() {
             val media = playlistManager.getCurrentMedia()
-            return media?.artworkMrl
+            return CoverGuard.artworkFor(media)
         }
 
     val prevCoverArt: String?
         @MainThread
         get() {
             val prev = playlistManager.getPrevMedia()
-            return prev?.artworkMrl
+            return CoverGuard.artworkFor(prev)
         }
 
     val nextCoverArt: String?
         @MainThread
         get() {
             val next = playlistManager.getNextMedia()
-            return next?.artworkMrl
+            return CoverGuard.artworkFor(next)
         }
 
     fun getCurrentChapter(): String? {
@@ -1052,7 +1053,7 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
                     var cover = if (coverOnLockscreen && metaData != null)
                         metaData.getBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART) else null
                     if (coverOnLockscreen && cover == null)
-                        cover = AudioUtil.readCoverBitmap(Uri.decode(mw.artworkMrl), 256)
+                        cover = AudioUtil.readCoverBitmap(Uri.decode(CoverGuard.artworkFor(mw)), 256)
                     if (cover == null || cover.isRecycled)
                         cover = ctx.getBitmapFromDrawable(R.drawable.ic_no_media)
 
@@ -1259,7 +1260,7 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
                 }
                 bob.putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, albumArtUri.toString())
                 if (!carMode) {
-                    val cover = AudioUtil.readCoverBitmap(Uri.decode(media.artworkMrl), 512)
+                    val cover = AudioUtil.readCoverBitmap(Uri.decode(CoverGuard.artworkFor(media)), 512)
                     val config = cover?.config
                     if (config != null)
                     //In case of format not supported
@@ -1555,7 +1556,7 @@ class PlaybackService : MediaBrowserServiceCompat(), LifecycleOwner, CoroutineSc
             val artworkToUriCache = HashMap<String, Uri>()
             for (media in playlistManager.getMediaList()) {
                 try {
-                    val artworkMrl = media.artworkMrl
+                    val artworkMrl = CoverGuard.artworkFor(media)
                     if (!artworkMrl.isNullOrEmpty() && isPathValid(artworkMrl)) {
                         val artworkUri = artworkToUriCache.getOrPut(artworkMrl) { ArtworkProvider.buildMediaUri(ctx, media) }
                         val key = MediaSessionBrowser.generateMediaId(media)

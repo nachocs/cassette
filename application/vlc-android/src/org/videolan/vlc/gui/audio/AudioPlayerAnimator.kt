@@ -24,6 +24,7 @@
 
 package org.videolan.vlc.gui.audio
 
+import org.videolan.vlc.tags.CoverGuard
 import android.content.res.Configuration
 import android.net.Uri
 import android.view.View
@@ -230,16 +231,17 @@ internal class AudioPlayerAnimator : IAudioPlayerAnimator, LifecycleObserver {
     override suspend fun updateBackground() {
         if (Settings.getInstance(audioPlayer.requireActivity()).getBoolean(KEY_BLURRED_COVER_BACKGROUND, true)) {
             val mw = audioPlayer.playlistModel.currentMediaWrapper ?: return
-            if (currentCoverArt == mw.artworkMrl) {
+            val ownArt = withContext(Dispatchers.IO) { CoverGuard.artworkFor(mw) }
+            if (currentCoverArt == ownArt) {
                 if (currentCoverArt == null) setDefaultBackground()
                 return
             }
-            currentCoverArt = mw.artworkMrl
-            if (mw.artworkMrl.isNullOrEmpty()) setDefaultBackground()
+            currentCoverArt = ownArt
+            if (ownArt.isNullOrEmpty()) setDefaultBackground()
             else {
                 val width = if (binding.contentLayout.width > 0) binding.contentLayout.width else audioPlayer.activity?.getScreenWidth() ?: return
                 val activity = audioPlayer.activity as? AudioPlayerContainerActivity ?: return
-                val cover = withContext(Dispatchers.IO) { AudioUtil.readCoverBitmap(Uri.decode(mw.artworkMrl), width) }
+                val cover = withContext(Dispatchers.IO) { AudioUtil.readCoverBitmap(Uri.decode(ownArt), width) }
                 if (cover == null) setDefaultBackground()
                 else {
                     UiTools.blurView(binding.backgroundView, cover, 15F, UiTools.getColorFromAttribute(activity, R.attr.audio_player_background_tint))

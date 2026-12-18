@@ -8,6 +8,7 @@
  */
 package org.videolan.vlc.tags
 
+import org.videolan.vlc.tags.CoverGuard
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -106,6 +107,7 @@ object TagEngine {
                     .put("date", System.currentTimeMillis())
                     .put("files", backup).toString())
         }
+        CoverGuard.clear()
         reloadLibrary(changes.map { it.file })
         return ok to failed
     }
@@ -145,6 +147,7 @@ object TagEngine {
             }
         }
         file.delete()
+        CoverGuard.clear()
         reloadLibrary(changes.map { it.file })
         return restored
     }

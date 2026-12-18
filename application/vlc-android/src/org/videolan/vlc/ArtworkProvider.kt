@@ -19,6 +19,7 @@
 
 package org.videolan.vlc
 
+import org.videolan.vlc.tags.CoverGuard
 import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -185,8 +186,9 @@ class ArtworkProvider : ContentProvider() {
             }
         }
         mw?.let {
-            if (!mw.artworkMrl.isNullOrEmpty()) {
-                val filePath = Uri.decode(mw.artworkMrl).removeFileScheme()
+            val ownArt = runBlocking(Dispatchers.IO) { CoverGuard.artworkFor(mw) }
+            if (!ownArt.isNullOrEmpty()) {
+                val filePath = Uri.decode(ownArt).removeFileScheme()
                 val file = File(filePath)
                 if (file.exists()) return@getCategoryImage ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             }
@@ -234,15 +236,16 @@ class ArtworkProvider : ContentProvider() {
         val width169 = 960
         val mw: MediaLibraryItem? = runBlocking(Dispatchers.IO) { ctx.getFromMl { getMedia(mediaId) } }
         mw?.let {
-            if (!mw.artworkMrl.isNullOrEmpty()) {
-                val filePath = Uri.decode(mw.artworkMrl).removeFileScheme()
+            val ownArt = runBlocking(Dispatchers.IO) { CoverGuard.artworkFor(mw) }
+            if (!ownArt.isNullOrEmpty()) {
+                val filePath = Uri.decode(ownArt).removeFileScheme()
                 val file = File(filePath)
                 if (file.canRead() && isImageWithinBounds(filePath)) return@getMediaImage ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             }
         }
         // Non-square cover art will have an artworkMrl, which will be padded, re-encoded, and cached.
         // Videos, tracks with no cover art, etc. use mediaId and will be processed per library item.
-        var key = mw?.artworkMrl ?: "$mediaId"
+        var key = runBlocking(Dispatchers.IO) { CoverGuard.artworkFor(mw) } ?: "$mediaId"
         val nonTransparent = (Build.VERSION.SDK_INT == 33) && ("com.android.systemui" == callingPackage)
         if (nonTransparent) key += "_nonTransparent"
         if (fallbackIcon != null) key += fallbackIcon.toString()
@@ -605,7 +608,7 @@ class ArtworkProvider : ContentProvider() {
          * Construct the URI for MediaWrappers
          */
         fun buildMediaUri(ctx: Context, media: MediaWrapper): Uri {
-            val audioNoArtwork = media.type == MediaWrapper.TYPE_AUDIO && media.artworkMrl.isNullOrEmpty()
+            val audioNoArtwork = media.type == MediaWrapper.TYPE_AUDIO && CoverGuard.artworkFor(media).isNullOrEmpty()
             return buildUri(ctx, Uri.Builder()
                     .appendPath(MEDIA)
                     .appendPath("${if (audioNoArtwork) 0L else media.lastModified}")
